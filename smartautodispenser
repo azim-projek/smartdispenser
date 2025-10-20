@@ -1,0 +1,63 @@
+// === Automatic Sauce Dispenser (ATmega2560) ===
+// IR + Ultrasonic + Relay + LED + 5V Relay, 5V Pump
+
+#define IR_PIN 7
+#define TRIG_PIN 9
+#define ECHO_PIN 8
+#define RELAY_PIN 6
+#define LED_PIN 5
+
+// Distance range for detection (in cm)
+#define MIN_DISTANCE 3
+#define MAX_DISTANCE 12
+
+// Max run time for safety (in milliseconds)
+#define MAX_RUN_TIME 2000
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(IR_PIN, INPUT);
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(RELAY_PIN, OUTPUT);
+  pinMode(LED_PIN, OUTPUT);
+
+  digitalWrite(RELAY_PIN, LOW);
+  digitalWrite(LED_PIN, LOW);
+  
+  Serial.println("Automatic Sauce Dispenser Ready!");
+}
+
+long measureDistanceCm() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  long duration = pulseIn(ECHO_PIN, HIGH, 30000); // timeout 30ms
+  if (duration == 0) return 999;
+  return (duration * 0.034) / 2; // convert to cm
+}
+
+void loop() {
+  int irDetected = digitalRead(IR_PIN);
+  long distance = measureDistanceCm();
+
+  Serial.print("IR: "); Serial.print(irDetected);
+  Serial.print("  Distance: "); Serial.print(distance); Serial.println(" cm");
+
+  if (irDetected == LOW && distance >= MIN_DISTANCE && distance <= MAX_DISTANCE)
+{
+  Serial.println("Dispensing sauce...");
+  digitalWrite(RELAY_PIN, HIGH);   // Active LOW relay ON
+  digitalWrite(LED_PIN, HIGH);
+  delay(MAX_RUN_TIME);
+} else {
+  digitalWrite(RELAY_PIN,LOW);  // Active LOW relay OFF
+  digitalWrite(LED_PIN, LOW);
+}
+
+  delay(200);
+}
